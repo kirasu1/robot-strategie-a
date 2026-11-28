@@ -27,8 +27,8 @@ jobs:
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
           OANDA_ACCOUNT: ${{ secrets.OANDA_ACCOUNT }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          RISK_PCT: "1.44"          # risque par trade (avant le facteur volatilité) tant que le compte < RISK_THRESHOLD
-          RISK_PCT_ABOVE: "1.25"    # risque par trade au-dessus du seuil
+          RISK_PCT: "2.13"          # risque par trade (avant le facteur volatilité) tant que le compte < RISK_THRESHOLD
+          RISK_PCT_ABOVE: "1.44"    # risque par trade au-dessus du seuil
           RISK_THRESHOLD: "100000"
           MAX_DRAWDOWN_PCT: "50"    # plus de nouvelles entrées si le compte baisse de 50 %
         run: python bot_a.py
