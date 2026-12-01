@@ -1,8 +1,10 @@
 {
-  "known_trades": {},
+  "known_trades": {
+    "5": "JP225_USD"
+  },
   "markets": {
     "JP225_USD": {
-      "ent": "placed",
+      "ent": "inpos",
       "tl": {
         "$dt": "2026-12-01T14:00:00.000000000Z"
       },
