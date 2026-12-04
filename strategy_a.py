@@ -20,7 +20,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-N, M, K, EMA_LEN, UNITS, ADD_STEP, BE_R, VOL_EXP, W_MAX, MAX_OPEN = 40, 30, 1.5, 200, 2, 0.5, 1.0, 1.5, 3.0, 3
+N, M, K, EMA_LEN, UNITS, ADD_STEP, BE_R, VOL_EXP, W_MAX, MAX_OPEN = 40, 30, 1.5, 200, 2, 0.5, 0.7, 1.5, 3.0, 3
 EXPAND = 0.8                     # ATR(20) / ATR(100) minimum pour accepter une cassure
 FAST, HES_N = 50, 7              # filtre EMA 50 > EMA 200 quand les 7 derniers trades sont en perte nette
 BAR = timedelta(hours=4)
