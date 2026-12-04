@@ -27,7 +27,7 @@ import requests
 import strategy_a as S
 
 PRACTICE_URL = "https://api-fxpractice.oanda.com"      # DÉMO uniquement — ne pas modifier
-INSTRUMENTS = {"SPX500_USD": "SPX", "NAS100_USD": "NAS", "XAU_USD": "Or", "XAG_USD": "Argent",
+INSTRUMENTS = {"NAS100_USD": "NAS", "XAU_USD": "Or", "XAG_USD": "Argent",
                "JP225_USD": "Nikkei"}
 TAG = "strat-a-bot"
 STATE_FILE = os.environ.get("STATE_FILE", "state_a.json")
