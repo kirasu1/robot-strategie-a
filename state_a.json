@@ -1,0 +1,34 @@
+{
+  "known_trades": {},
+  "markets": {
+    "JP225_USD": {
+      "ent": "none",
+      "tl": {
+        "$dt": "2026-12-09T22:00:00.000000000Z"
+      },
+      "virt": null
+    },
+    "NAS100_USD": {
+      "ent": "none",
+      "tl": {
+        "$dt": "2026-12-09T22:00:00.000000000Z"
+      },
+      "virt": null
+    },
+    "XAG_USD": {
+      "ent": "none",
+      "tl": {
+        "$dt": "2026-12-09T22:00:00.000000000Z"
+      },
+      "virt": null
+    },
+    "XAU_USD": {
+      "ent": "none",
+      "tl": {
+        "$dt": "2026-12-09T22:00:00.000000000Z"
+      },
+      "virt": null
+    }
+  },
+  "start_nav": 100000.0
+}
