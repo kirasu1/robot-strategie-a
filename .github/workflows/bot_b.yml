@@ -24,7 +24,7 @@ jobs:
         run: python bot_b.py
         env:
           RISK_PCT: "3.0"
-          DRY_RUN: "1"
+          DRY_RUN: "0"
           # Les mêmes secrets que Kira. Les noms qui n'existent pas sont simplement vides.
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
           OANDA_API_KEY: ${{ secrets.OANDA_API_KEY }}
