@@ -25,7 +25,7 @@ jobs:
         env:
           RISK_INTRA_PCT: "3.7"   # % risqué par trade intraday (avant le facteur volatilité)
           FX_MULT: "1.54"         # taille du forex (1.54 x les tailles d origine)
-          DRY_RUN: "1"
+          DRY_RUN: "0"
           # Les mêmes secrets que Kira. Les noms qui n'existent pas sont simplement vides.
           OANDA_TOKEN: ${{ secrets.OANDA_TOKEN }}
           OANDA_API_KEY: ${{ secrets.OANDA_API_KEY }}
