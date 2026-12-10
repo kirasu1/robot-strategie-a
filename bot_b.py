@@ -8,7 +8,7 @@ Robot B : deux stratégies qui tournent à côté de Kira (bot_a.py), sur le MÊ
        vente  : tout l'inverse
        stop   : 2 x taille moyenne des 14 dernières bougies, pas de stop suiveur, tout fermé à 15h55
        max 2 trades par jour, un seul à la fois
-       risque : 0,75 x RISK_PCT x (taille moyenne 1000 bougies / taille moyenne 14 bougies, max 3)
+       risque : RISK_INTRA_PCT x (taille moyenne 1000 bougies / taille moyenne 14 bougies, max 3)
   2) Forex à heure fixe :
        yen_buy    achat  USD/JPY 9h30 -> 9h55 Tokyo   (jours 5,10,15,20,25,30 ou vendredi d'avant)
        yen_short  vente  USD/JPY 9h55 -> 10h30 Tokyo  (mêmes jours)
@@ -40,7 +40,8 @@ def env(*names):
 TOKEN = env("OANDA_TOKEN", "OANDA_API_KEY", "OANDA_KEY", "OANDA_API_TOKEN", "OANDA_ACCESS_TOKEN")
 ACCOUNT = env("OANDA_ACCOUNT_ID", "OANDA_ACCOUNT", "OANDA_ACCOUNT_NUMBER", "ACCOUNT_ID")
 NTFY = env("NTFY_TOPIC", "NTFY", "NTFY_URL", "NTFY_CHANNEL")
-RISK_PCT = float(env("RISK_PCT") or "3.0")
+RISK_INTRA = float(env("RISK_INTRA_PCT") or "3.7")   # % risqué par trade intraday (avant le facteur volatilité)
+FX_MULT = float(env("FX_MULT") or "1.54")              # multiplie les tailles d'origine du forex (17,17x / 7,19x / 6,47x le capital)
 DRY = env("DRY_RUN") == "1"
 
 NY, LON, TKY, UTC = ZoneInfo("America/New_York"), ZoneInfo("Europe/London"), ZoneInfo("Asia/Tokyo"), timezone.utc
@@ -48,11 +49,11 @@ TAG_I, TAG_F, TAG_KIRA = "intra-bot", "fx-bot", "strat-a-bot"
 STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fx_state.json")
 
 # ---- intraday
-I_INSTR, I_W, I_K, I_BRK, I_EMA, I_ER_N, I_ER = "NAS100_USD", 0.75, 2.0, 8, 50, 10, 0.4
+I_INSTR, I_K, I_BRK, I_EMA, I_ER_N, I_ER = "NAS100_USD", 2.0, 8, 50, 10, 0.4
 I_ATR, I_ATRL, I_LOOK, I_MAXDAY = 14, 1000, 14, 2
 I_FIRST, I_LAST, I_EXIT = 9 * 60 + 40, 15 * 60, 15 * 60 + 55          # minutes, heure de New York
 COST_I = 0.00012
-# ---- forex : nom, instrument, sens, ville, entrée, sortie, taille (x capital quand RISK_PCT=3), stop, jours de paie seulement, N
+# ---- forex : nom, instrument, sens, ville, entrée, sortie, taille (x capital quand FX_MULT=1), stop, jours de paie seulement, N
 FX = [("yen_buy", "USD_JPY", +1, TKY, (9, 30), (9, 55), 17.17, 0.005, True, 140),
       ("yen_short", "USD_JPY", -1, TKY, (9, 55), (10, 30), 7.19, 0.005, True, 140),
       ("euro_short", "EUR_USD", -1, LON, (9, 0), (13, 0), 6.47, 0.01, False, 500)]
@@ -236,13 +237,17 @@ def intraday(now):
     if not acct.px[I_INSTR][1]:
         log("intraday : marché fermé"); return
     if not acct.hedging and sd < 0:
-        kira_long = [t for t in bot_trades(I_INSTR, "OPEN") if float(t["currentUnits"]) > 0 and tag_of(t) != TAG_I]
-        if kira_long:
-            notify("intraday : signal de vente ignoré, Kira est acheteuse sur le Nasdaq et le compte ne permet pas les positions opposées")
+        # compte sans positions opposées : une vente pourrait fermer un trade de Kira,
+        # et un ordre d'achat de Kira qui se déclenche fermerait la vente. On ne vend pas si Kira est sur le Nasdaq.
+        kira_open = [t for t in bot_trades(I_INSTR, "OPEN") if tag_of(t) == TAG_KIRA]
+        kira_wait = [x for x in get(f"/v3/accounts/{ACCOUNT}/pendingOrders").get("orders", [])
+                     if x.get("instrument") == I_INSTR and (x.get("clientExtensions") or {}).get("tag") == TAG_KIRA]
+        if kira_open or kira_wait:
+            notify("intraday : vente ignorée, Kira a un trade ou un ordre sur le Nasdaq et ce compte n'accepte pas les positions opposées")
             return
     rp = I_K * float(k.atr)
-    w = I_W * min(float(k.atrL) / float(k.atr), 3.0)
-    risk_home = acct.nav * RISK_PCT / 100 * w
+    w = min(float(k.atrL) / float(k.atr), 3.0)
+    risk_home = acct.nav * RISK_INTRA / 100 * w
     px = acct.px[I_INSTR][0]
     u = acct.units(I_INSTR, risk_home / (rp * acct.usd_home), px * acct.usd_home)
     if u <= 0:
@@ -317,7 +322,7 @@ def fx_open(cfg, d, te, state):
     acct = Acct()
     if not acct.px[instr][1]:
         log(f"{name} : marché fermé"); return
-    notional_home = acct.nav * size * RISK_PCT / 3.0
+    notional_home = acct.nav * size * FX_MULT
     base_home = acct.usd_home if instr == "USD_JPY" else acct.px["EUR_USD"][0] * acct.usd_home
     u = acct.units(instr, notional_home / base_home, base_home)
     if u <= 0:
@@ -366,7 +371,12 @@ def main():
         print("Secrets OANDA introuvables : copie les lignes 'secrets.' de bot_a.yml dans bot_b.yml"); sys.exit(1)
     state = json.load(open(STATE_FILE)) if os.path.exists(STATE_FILE) else {}
     now = datetime.now(UTC)
-    log(f"robot B, risque {RISK_PCT} %{' (TEST)' if DRY else ''}")
+    log(f"robot B : intraday {RISK_INTRA} %, forex x{FX_MULT}{' (TEST)' if DRY else ''}")
+    try:
+        hedg = bool(get(f"/v3/accounts/{ACCOUNT}/summary")["account"].get("hedgingEnabled", False))
+        log(f"Positions opposées permises sur ce compte : {'OUI' if hedg else 'NON'}")
+    except Exception as e:
+        notify(f"impossible de lire le compte OANDA : {e}"); sys.exit(1)
     try:
         close_overdue(now)
     except Exception as e:
