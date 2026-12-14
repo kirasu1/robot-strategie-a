@@ -51,6 +51,7 @@ STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fx_state.
 # ---- intraday
 I_INSTR, I_K, I_BRK, I_EMA, I_ER_N, I_ER = "NAS100_USD", 2.0, 8, 50, 10, 0.4
 I_ATR, I_ATRL, I_LOOK, I_MAXDAY = 14, 1000, 14, 2
+I_SPIKE = 1.0        # pas d'entrée si le prix a déjà bougé de plus de 1 % dans le sens du trade en 20 minutes
 I_FIRST, I_LAST, I_EXIT = 9 * 60 + 40, 15 * 60, 15 * 60 + 55          # minutes, heure de New York
 COST_I = 0.00012
 # ---- forex : nom, instrument, sens, ville, entrée, sortie, taille (x capital quand FX_MULT=1), stop, jours de paie seulement, N
@@ -186,6 +187,7 @@ def nas_signals(df):
     df["er"] = (df.c - df.c.shift(I_ER_N)).abs() / df.c.diff().abs().rolling(I_ER_N).sum()
     df["ema"] = df.c.ewm(span=I_EMA, adjust=False).mean()
     df["hh"] = df.h.rolling(I_BRK).max().shift(1); df["ll"] = df.l.rolling(I_BRK).min().shift(1)
+    df["mv20"] = (df.c - df.o.shift(3)) / df.o.shift(3) * 100          # % de mouvement sur les 20 dernières minutes (4 bougies)
     rth = (mo >= 570) & (mo < 960)
     opn = df[rth & (mo == 570)].groupby("day").o.first()
     pcl = df[rth & (mo == 955)].groupby("day").c.last()
@@ -233,6 +235,8 @@ def intraday(now):
     if cand.empty:
         log(f"intraday : pas de signal (bougie {last.et:%H:%M})"); return
     k = cand.iloc[-1]; sd = int(k.sig)
+    if sd * float(k.mv20) > I_SPIKE:
+        log(f"intraday : signal ignoré, le prix a déjà bougé de {abs(k.mv20):.2f} % en 20 min (limite {I_SPIKE} %)"); return
     acct = Acct()
     if not acct.px[I_INSTR][1]:
         log("intraday : marché fermé"); return
