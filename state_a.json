@@ -1,8 +1,5 @@
 {
-  "known_trades": {
-    "89": "JP225_USD",
-    "91": "NAS100_USD"
-  },
+  "known_trades": {},
   "markets": {
     "JP225_USD": {
       "ent": "inpos",
