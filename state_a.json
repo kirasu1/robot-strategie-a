@@ -1,5 +1,7 @@
 {
-  "known_trades": {},
+  "known_trades": {
+    "126": "NAS100_USD"
+  },
   "markets": {
     "JP225_USD": {
       "ent": "placed",
@@ -9,7 +11,7 @@
       "virt": null
     },
     "NAS100_USD": {
-      "ent": "placed",
+      "ent": "inpos",
       "tl": {
         "$dt": "2026-12-18T10:00:00.000000000Z"
       },
